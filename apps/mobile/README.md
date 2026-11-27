@@ -1,9 +1,21 @@
 # apps/mobile — Capacitor (Android) shell
 
-Placeholder (Sprint 4, task T-204). Until then this directory only pins the
-layout: the pnpm workspace already globs `apps/*`, so a `package.json` dropped
-here is picked up by `pnpm install` with no root changes.
+The same web client wrapped for Android with Capacitor. The web build is
+synced into `android/app/src/main/assets/public`.
 
-Plan: Capacitor wrapping the web app — Android build, back-button handling,
-keystore token storage, safe areas. Owners: Deployment + Frontend.
-See docs/TASKS.md T-204 for the done-when criteria.
+## Build
+
+```sh
+pnpm install
+cd apps/mobile
+pnpm exec cap sync android
+cd android && ./gradlew assembleDebug
+```
+
+The APK lands in `android/app/build/outputs/apk/debug/`. CI builds a debug APK
+and attaches it to the release; it is debug-signed and not on Play Store.
+
+## Limits
+
+- A release build needs a signing keystore and a Play Console account.
+- iOS is not built here: it needs macOS, Xcode and an Apple developer account.

@@ -1,9 +1,24 @@
-# apps/desktop — Tauri 2 shell
+# apps/desktop — Tauri 2 desktop app
 
-Placeholder (Sprint 4, task T-203). Until then this directory only pins the
-layout: the pnpm workspace already globs `apps/*`, so a `package.json` dropped
-here is picked up by `pnpm install` with no root changes.
+The same web client wrapped in a native window for Linux, Windows and macOS.
+The web build is loaded from `../web/dist`; data stays in the app's local
+SQLite store, so it works with no server running.
 
-Plan: wrap the web app (React + Vite) in Tauri 2 — window, menus,
-auto-updater, tokens in the OS keychain. Owners: Deployment + Frontend.
-See docs/TASKS.md T-203 for the done-when criteria.
+## Build
+
+```sh
+pnpm install
+cd apps/desktop
+pnpm tauri build
+```
+
+Outputs under `src-tauri/target/release/bundle/`: `appimage/`, `deb/` on Linux,
+`nsis/` + `msi/` on Windows, `dmg/` on macOS. CI builds all of them
+(`.github/workflows/release.yml`); the v0.1.0 release carries the binaries.
+
+## Limits
+
+- No code signing yet: Windows SmartScreen warns, macOS needs right-click → Open.
+- The API/PostgreSQL server is **not** bundled. To share one ledger between a
+  PC and a phone, the server must run separately; the QR pairing flow is
+  designed but not implemented (`docs/LOCAL_SYNC_DESIGN.md`).

@@ -35,10 +35,29 @@ Other commands: `make test` (web tests, API tests + clippy, migration check) · 
 
 Env vars and the migration step: [docs/DEPLOY.md](docs/DEPLOY.md). Which platform runs what: [docs/PLATFORMS.md](docs/PLATFORMS.md).
 
+## Download
+
+Installers are built by GitHub Actions and attached to the
+[v0.1.0 release](https://github.com/kiaraaskura/stokku/releases/tag/v0.1.0):
+
+| File | Platform |
+|---|---|
+| `Stokku_0.1.0_x64-setup.exe` | Windows 10/11 (unsigned — SmartScreen warns; choose "More info → Run anyway") |
+| `Stokku_0.1.0_amd64.AppImage` | Linux — `chmod +x` then run |
+| `Stokku_0.1.0_amd64.deb` | Debian/Ubuntu |
+| `Stokku_0.1.0_aarch64.dmg` | macOS (Apple Silicon; unsigned — right-click → Open) |
+| `app-debug.apk` | Android (debug-signed; allow "install unknown apps") |
+| `stokku-v0.1.0-web-pwa.zip` | The web/PWA build, for any browser |
+
+The desktop apps hold their data locally (the app's own SQLite store). The API
+and PostgreSQL are optional — needed only when several devices must share one
+ledger, which today means running the server yourself.
+
 ## Known gaps
 
 - **Docker:** `make up` is included, but the web image is built without `VITE_API_URL`, so it calls `http://localhost:8099` while compose publishes the API on 8080. The page loads; login cannot reach the API until that build argument is wired.
-- **Native apps:** the Tauri and Capacitor shells are placeholders. Browsers and the PWA are the supported clients.
+- **Signing:** no installer is code-signed yet, and the APK is debug-only. A Windows certificate, an Android keystore and an Apple developer account are purchases/accounts, not code.
+- **Phone-to-PC pairing (QR):** designed in [docs/LOCAL_SYNC_DESIGN.md](docs/LOCAL_SYNC_DESIGN.md) but **not implemented**. A phone can point at a server with `?api=<url>`; the desktop app does not yet run that server, so phone↔PC sync is not functional.
 - **PWA offline:** the service worker registers only on HTTPS or `localhost`. Opening the build over a plain `http://` LAN address gives you the app, but not the install/offline cache.
 
 ## Platforms
@@ -46,11 +65,12 @@ Env vars and the migration step: [docs/DEPLOY.md](docs/DEPLOY.md). Which platfor
 | Platform | Status |
 |---|---|
 | Linux, Windows, macOS — **any browser** | ✓ works today (web app + API) |
-| Linux — native API binary | ✓ `make build` (Rust, single binary) |
-| Windows — WSL2 | ✓ same as Linux |
-| Windows — Docker | — `make up` present, not verified (see known gaps) |
-| Android, iPhone, iPad — browser / PWA | ✓ works today, over HTTPS or localhost |
-| Android, Windows, macOS native app | planned — Capacitor / Tauri shells (`apps/mobile`, `apps/desktop` are placeholders) |
+| Linux — AppImage / `.deb` | ✓ built and launched |
+| Windows — `.exe` installer | ✓ built by CI (unsigned) |
+| macOS — `.dmg` | ✓ built by CI (unsigned, Apple Silicon) |
+| Android — `.apk` | ✓ built by CI (debug-signed) |
+| iPhone / iPad — browser / PWA | ✓ works today, over HTTPS or localhost |
+| iPhone / iPad — native app | — needs a Mac and an Apple account |
 
 Details and limits: [docs/PLATFORMS.md](docs/PLATFORMS.md).
 
@@ -58,8 +78,8 @@ Details and limits: [docs/PLATFORMS.md](docs/PLATFORMS.md).
 
 ```
 apps/web            React + Vite app (the client — offline-first, local SQLite)
-apps/desktop        Tauri 2 shell (placeholder, planned)
-apps/mobile         Capacitor shell (placeholder, planned)
+apps/desktop        Tauri 2 desktop shell (Linux/Windows/macOS installers)
+apps/mobile         Capacitor Android shell
 services/api        Rust axum API + sqlx migrations
 packages/shared     DTOs shared by web and API
 infra               deploy, Dockerfiles, compose, backup, release
