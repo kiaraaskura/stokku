@@ -23,7 +23,9 @@ describe('PWA: installable on Windows, Linux, Android, iOS', () => {
 
   it('manifest is a standalone app, not just a bookmark', () => {
     expect(manifest.display).toBe('standalone')
-    expect(manifest.start_url).toBe('/')
+    // Relative paths keep the manifest valid both at "/" and under a
+    // GitHub Pages sub-path such as "/stokku/".
+    expect(['/', './']).toContain(manifest.start_url)
     expect(manifest.name).toContain('Stokku')
     expect(manifest.theme_color).toBe('#0f766e')
   })
@@ -31,7 +33,8 @@ describe('PWA: installable on Windows, Linux, Android, iOS', () => {
   it('every declared icon exists with the declared size', () => {
     expect(manifest.icons.length).toBeGreaterThanOrEqual(2)
     for (const icon of manifest.icons) {
-      const buf = readFileSync(resolve(webRoot, `public${icon.src}`))
+      const rel = icon.src.replace(/^\.?\/+/, '')
+      const buf = readFileSync(resolve(webRoot, `public/${rel}`))
       const { width, height } = pngSize(buf)
       expect(`${width}x${height}`).toBe(icon.sizes)
     }

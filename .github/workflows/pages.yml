@@ -1,0 +1,58 @@
+name: Deploy web app to GitHub Pages
+
+# Serves the built web client at https://kiaraaskura.github.io/stokku/
+# so reviewers can open it without installing anything.
+#
+# Pages serves a project site under /stokku/, so the bundle must be built
+# with a matching base or every asset 404s. The service worker and manifest
+# paths in the source are base-aware for this.
+#
+# The app keeps all data in the browser, so no API is deployed here. The
+# login screen offers "Coba tanpa akun (mode offline)" which needs no server.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @stokku/web exec tsc -b --noEmit
+      - name: Build for a project sub-path
+        env:
+          VITE_BASE: /stokku/
+        run: pnpm --filter @stokku/web build
+      - name: Add SPA fallback for deep links
+        run: cp apps/web/dist/index.html apps/web/dist/404.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: apps/web/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

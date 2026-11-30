@@ -14,7 +14,7 @@ createRoot(document.getElementById('root')!).render(
 // Installable app (PWA): register the service worker in production builds only.
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(() => {
+    navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {
       /* offline install support is best-effort; the app still works without it */
     })
   })

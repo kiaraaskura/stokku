@@ -10,21 +10,22 @@ import { resolve } from 'node:path'
 // hash. This makes a freshly installed service worker able to serve the whole
 // app offline on the very first visit, and makes sw.js bytes change with every
 // build so browsers detect updates. Registration is production-only (main.tsx).
-function swPrecache(outDir: string) {
+function swPrecache(outDir: string, base: string) {
   return {
     name: 'stokku-sw-precache',
     apply: 'build' as const,
     closeBundle() {
       const dist = resolve(outDir)
-      const hashed = readdirSync(resolve(dist, 'assets')).map((f) => `assets/${f}`)
+      const b = base.endsWith('/') ? base : base + '/'
+      const hashed = readdirSync(resolve(dist, 'assets')).map((f) => `${b}assets/${f}`)
       const statics = [
-        '/',
-        '/manifest.webmanifest',
-        '/apple-touch-icon.png',
-        '/icon.svg',
-        '/icons/icon-192.png',
-        '/icons/icon-512.png',
-        '/icons/maskable-512.png',
+        b,
+        b + 'manifest.webmanifest',
+        b + 'apple-touch-icon.png',
+        b + 'icon.svg',
+        b + 'icons/icon-192.png',
+        b + 'icons/icon-512.png',
+        b + 'icons/maskable-512.png',
       ]
       const precache = [...statics, ...hashed]
       const build = createHash('sha256').update(precache.join(' ')).digest('hex').slice(0, 12)
@@ -38,7 +39,10 @@ function swPrecache(outDir: string) {
 }
 
 export default defineConfig({
-  plugins: [react(), swPrecache('dist')],
+  plugins: [react(), swPrecache('dist', process.env.VITE_BASE || '/')],
+  // A project site on GitHub Pages is served under /stokku/, so the bundle
+  // needs that prefix or every asset 404s. Local dev and Docker keep "/".
+  base: process.env.VITE_BASE || '/',
   build: {
     target: 'es2022',
   },
