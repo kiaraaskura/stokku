@@ -41,7 +41,7 @@ export function App(): React.ReactNode {
     <I18nProvider initialLocale={initialLocale}>
       <AuthProvider>
         <AppStateProvider>
-          <BrowserRouter>
+          <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '')}>
             <CrashBoundary>
             <Routes>
               <Route path="/login" element={<LoginScreen />} />
