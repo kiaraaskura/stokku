@@ -1,8 +1,9 @@
 /**
  * Repository access from the UI (T-202): the UI never touches SQL or the
  * network directly — only this async Repository interface. MVP implementation
- * is local SQLite (worker + OPFS), with an in-memory fallback so the app still
- * runs where OPFS is unavailable.
+ * is local SQLite (worker), persisted to OPFS where available and to
+ * IndexedDB where it is not (WebKitGTK/the desktop window), with an
+ * in-memory fallback so the app still runs where neither works.
  */
 import { repoMethods, type RepoMethodArgs, type RepoMethodResult, type RepoMethodName } from './repo'
 import type { Db } from './db-api'

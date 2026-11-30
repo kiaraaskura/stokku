@@ -3,7 +3,11 @@
  * persistence. Every mutating repo call is followed by a full flush of the
  * database file, so a kill at any point leaves a consistent committed state.
  *
- * Fallback: when OPFS is unavailable the database lives in memory only.
+ * Storage chain: OPFS sync handle → OPFS writable stream → IndexedDB →
+ * memory. The IndexedDB step exists because WebKitGTK (the Tauri desktop
+ * window on Linux) exposes no OPFS at all; without it the desktop app lost
+ * all data on every restart. Memory is the last resort, not a silent
+ * replacement for persistence.
  */
 /// <reference lib="webworker" />
 import initSqlJs from 'sql.js'
@@ -11,6 +15,7 @@ import wasmUrl from 'sql.js/dist/sql-wasm.wasm?url'
 import { makeDbAdapter, type Db } from './db-api'
 import { migrate } from './schema'
 import { repoMethods, MUTATING_METHODS, type RepoMethodName } from './repo'
+import { openIdbStorage, type WorkerStorage, type StorageMode } from './idb-storage'
 
 type CallMsg = { kind: 'call'; id: number; method: RepoMethodName; args: unknown[] }
 type OutMsg =
@@ -18,20 +23,15 @@ type OutMsg =
   | { kind: 'reply'; id: number; ok: true; result: unknown }
   | { kind: 'reply'; id: number; ok: false; error: string }
 
-type StorageMode = 'opfs-sync' | 'opfs-writable' | 'memory'
-
-interface Storage {
-  kind: 'opfs' | 'memory'
-  mode: StorageMode
-  write: (data: Uint8Array) => void | Promise<void>
-}
-
 const ctx = self as unknown as {
   onmessage: ((ev: MessageEvent<CallMsg>) => void) | null
   postMessage: (msg: OutMsg) => void
 }
 
-async function openStorage(): Promise<{ storage: Storage; existing: Uint8Array | null }> {
+async function openOpfsStorage(): Promise<{
+  storage: WorkerStorage
+  existing: Uint8Array | null
+} | null> {
   try {
     const root = await navigator.storage.getDirectory()
     const dir = await root.getDirectoryHandle('stokku', { create: true })
@@ -80,8 +80,16 @@ async function openStorage(): Promise<{ storage: Storage; existing: Uint8Array |
       }
     }
   } catch {
-    return { existing: null, storage: { kind: 'memory', mode: 'memory', write: () => {} } }
+    return null
   }
+}
+
+async function openStorage(): Promise<{ storage: WorkerStorage; existing: Uint8Array | null }> {
+  const opfs = await openOpfsStorage()
+  if (opfs) return opfs
+  const idb = await openIdbStorage()
+  if (idb) return idb
+  return { existing: null, storage: { kind: 'memory', mode: 'memory', write: () => {} } }
 }
 
 async function main(): Promise<void> {
@@ -112,7 +120,11 @@ async function main(): Promise<void> {
     }
   }
 
-  ctx.postMessage({ kind: 'ready', persisted: storage.kind === 'opfs', mode: storage.mode })
+  ctx.postMessage({
+    kind: 'ready',
+    persisted: storage.kind !== 'memory',
+    mode: storage.mode,
+  })
 }
 
 void main()
