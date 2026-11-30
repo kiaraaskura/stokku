@@ -91,8 +91,15 @@ export function useAuth(): AuthContextValue {
 
 /** Role helpers: the UI must not offer what the role cannot do (staff: no cost, no reports). */
 export function useCapabilities(): { role: 'owner' | 'staff' | null; can: (cap: string) => boolean } {
-  const { session, me } = useAuth()
-  const role = me?.role ?? session?.role ?? null
+  const { session, me, booting } = useAuth()
+  // Local mode (offline, "Coba tanpa akun") has no session: it is the owner's own
+  // device, so it gets owner visibility. Server mode still trusts /me only, and
+  // the API keeps enforcing staff limits regardless of what the UI shows.
+  const role: 'owner' | 'staff' | null = booting
+    ? null
+    : session === null
+      ? 'owner'
+      : (me?.role ?? session.role ?? null)
   const caps = me?.capabilities ?? null
   return {
     role,

@@ -69,7 +69,17 @@ describe('PWA: installable on Windows, Linux, Android, iOS', () => {
     const sw = readFileSync(resolve(dist, 'sw.js'), 'utf8')
     expect(sw).not.toContain('const PRECACHE = []')
     expect(sw).not.toContain("'stokku-dev'")
-    expect(sw).toMatch(/const PRECACHE = \["\/",/)
+    // The shell entry is the site root, either "/" locally or a sub-path such
+    // as "/stokku/" when deployed under GitHub Pages.
+    expect(sw).toMatch(/const PRECACHE = \["\/[^"]*",/)
+    // Every precached entry must sit under the same base, or offline install 404s.
+    const list = sw.match(/const PRECACHE = (\[[^\]]*\])/)
+    if (list) {
+      const entries: string[] = JSON.parse(list[1])
+      const base = entries[0] // "/" locally, "/stokku/" under GitHub Pages
+      expect(base.endsWith('/')).toBe(true)
+      for (const e of entries) expect(e.startsWith(base)).toBe(true)
+    }
   })
 
   it('main.tsx registers the service worker in production builds', () => {
