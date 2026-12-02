@@ -133,14 +133,20 @@ export function QrScreen(): React.ReactNode {
       )}
 
       {settings?.mode === 'none' && (
-        <div style={{ textAlign: 'center' }}>
-          <p style={{ color: 'var(--color-danger)', margin: 0 }}>{t('qris.notSetup')}</p>
-          {can('item.write') && (
-            <Link to={`/qris-settings`} style={{ fontSize: 'var(--text-sm)' }}>
-              {t('qris.setup')}
-            </Link>
-          )}
-        </div>
+        <p style={{ color: 'var(--color-danger)', margin: 0, textAlign: 'center' }}>
+          {t('qris.notSetup')}
+        </p>
+      )}
+
+      {/* Once a payload exists there is no other route to the settings screen,
+          so the owner keeps the link at all times — that is how a shop replaces
+          the sample QRIS with its own code. */}
+      {can('item.write') && (
+        <p style={{ textAlign: 'center', margin: 0 }}>
+          <Link to="/qris-settings" style={{ fontSize: 'var(--text-sm)' }}>
+            {t('qris.setup')}
+          </Link>
+        </p>
       )}
 
       {settings?.mode === 'static_image' && settings.image_url && (

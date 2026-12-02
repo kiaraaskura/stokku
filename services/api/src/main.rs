@@ -55,6 +55,9 @@ fn cors_layer() -> tower_http::cors::CorsLayer {
         .allow_methods([
             Method::GET,
             Method::POST,
+            // PUT is the QRIS settings endpoint; without it the browser's
+            // preflight fails and the owner can never connect their QRIS.
+            Method::PUT,
             Method::PATCH,
             Method::DELETE,
             Method::OPTIONS,
