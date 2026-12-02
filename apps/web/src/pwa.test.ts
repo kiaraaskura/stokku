@@ -23,7 +23,9 @@ describe('PWA: installable on Windows, Linux, Android, iOS', () => {
 
   it('manifest is a standalone app, not just a bookmark', () => {
     expect(manifest.display).toBe('standalone')
-    expect(manifest.start_url).toBe('/')
+    // Relative paths keep the manifest valid both at "/" and under a
+    // GitHub Pages sub-path such as "/stokku/".
+    expect(['/', './']).toContain(manifest.start_url)
     expect(manifest.name).toContain('Stokku')
     expect(manifest.theme_color).toBe('#0f766e')
   })
@@ -31,7 +33,8 @@ describe('PWA: installable on Windows, Linux, Android, iOS', () => {
   it('every declared icon exists with the declared size', () => {
     expect(manifest.icons.length).toBeGreaterThanOrEqual(2)
     for (const icon of manifest.icons) {
-      const buf = readFileSync(resolve(webRoot, `public${icon.src}`))
+      const rel = icon.src.replace(/^\.?\/+/, '')
+      const buf = readFileSync(resolve(webRoot, `public/${rel}`))
       const { width, height } = pngSize(buf)
       expect(`${width}x${height}`).toBe(icon.sizes)
     }
@@ -66,7 +69,17 @@ describe('PWA: installable on Windows, Linux, Android, iOS', () => {
     const sw = readFileSync(resolve(dist, 'sw.js'), 'utf8')
     expect(sw).not.toContain('const PRECACHE = []')
     expect(sw).not.toContain("'stokku-dev'")
-    expect(sw).toMatch(/const PRECACHE = \["\/",/)
+    // The shell entry is the site root, either "/" locally or a sub-path such
+    // as "/stokku/" when deployed under GitHub Pages.
+    expect(sw).toMatch(/const PRECACHE = \["\/[^"]*",/)
+    // Every precached entry must sit under the same base, or offline install 404s.
+    const list = sw.match(/const PRECACHE = (\[[^\]]*\])/)
+    if (list) {
+      const entries: string[] = JSON.parse(list[1])
+      const base = entries[0] // "/" locally, "/stokku/" under GitHub Pages
+      expect(base.endsWith('/')).toBe(true)
+      for (const e of entries) expect(e.startsWith(base)).toBe(true)
+    }
   })
 
   it('main.tsx registers the service worker in production builds', () => {
